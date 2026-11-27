@@ -10,9 +10,12 @@ Host de fotos de artículos de Límite Deportes para Power BI, publicado con Git
 
 ## Cómo agregar fotos
 
-1. Nombrá cada archivo con el código de Dragonfish, en mayúsculas: `A01735.jpg`.
-2. Formato recomendado: JPG 600×600 px, fondo blanco, producto centrado, menos de 60 KB.
-3. Subilas a la carpeta `fotos/` (en GitHub: **Add file → Upload files**).
+1. Nombrá cada archivo con el código de Dragonfish: `A01735.jpg` (mayúsculas o minúsculas da igual).
+2. Cualquier tamaño y formato (JPG, PNG, WEBP). La publicación la recorta, la centra en fondo blanco
+   y la convierte a JPG 600×600 liviano. La URL siempre queda `fotos/<CODIGO>.jpg`.
+   Ideal: foto lateral del producto sobre fondo blanco, menos de 5 MB.
+3. Subilas a la carpeta `fotos/` (en GitHub: entrar a `fotos` → **Add file → Upload files**).
+   Para reemplazar una foto, subí otra con el mismo nombre.
 4. Opcional: agregá una fila en `data/articulos.csv` con descripción, marca, SKU de fábrica y color.
 5. Al confirmar el commit, GitHub Actions publica las fotos y regenera el catálogo en 1–2 minutos.
 

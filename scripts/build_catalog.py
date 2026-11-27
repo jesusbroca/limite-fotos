@@ -32,6 +32,27 @@ def fecha_alta(path):
         return ""
 
 
+def normalizar(src, dst, size=600, margen=0.92):
+    """Recorta márgenes, centra en fondo blanco size x size y guarda JPG liviano."""
+    from PIL import Image, ImageChops, ImageOps
+
+    im = ImageOps.exif_transpose(Image.open(src))
+    if im.mode in ("RGBA", "LA", "P"):
+        im = im.convert("RGBA")
+        fondo = Image.new("RGBA", im.size, (255, 255, 255, 255))
+        im = Image.alpha_composite(fondo, im)
+    im = im.convert("RGB")
+    bg = Image.new("RGB", im.size, im.getpixel((0, 0)))
+    bbox = ImageChops.difference(im, bg).convert("L").point(lambda p: 255 if p > 15 else 0).getbbox()
+    if bbox:
+        im = im.crop(bbox)
+    k = min(size * margen / im.width, size * margen / im.height)
+    im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    lienzo = Image.new("RGB", (size, size), "white")
+    lienzo.paste(im, ((size - im.width) // 2, (size - im.height) // 2))
+    lienzo.save(dst, "JPEG", quality=85, optimize=True, progressive=True)
+
+
 def main():
     meta = {}
     if os.path.exists(ARTICULOS):
@@ -39,6 +60,8 @@ def main():
             for row in csv.DictReader(f):
                 meta[row["Codigo"].strip().upper()] = row
 
+    out_fotos = os.path.join(OUT_DIR, FOTOS_DIR)
+    os.makedirs(out_fotos, exist_ok=True)
     rows = []
     for name in sorted(os.listdir(FOTOS_DIR)):
         if not name.lower().endswith(EXT):
@@ -46,10 +69,16 @@ def main():
         codigo = os.path.splitext(name)[0].strip().upper()
         m = meta.get(codigo, {})
         path = f"{FOTOS_DIR}/{name}"
+        destino = f"{codigo}.jpg"
+        try:
+            normalizar(path, os.path.join(out_fotos, destino))
+        except Exception as e:
+            print(f"AVISO: no se pudo procesar {name}: {e}")
+            continue
         rows.append({
             "Codigo": codigo,
-            "URL_Imagen": BASE_URL + path,
-            "Archivo": name,
+            "URL_Imagen": f"{BASE_URL}{FOTOS_DIR}/{destino}",
+            "Archivo": destino,
             "Descripcion": m.get("Descripcion", ""),
             "Marca": m.get("Marca", ""),
             "SKU_Fabrica": m.get("SKU_Fabrica", ""),
@@ -57,7 +86,7 @@ def main():
             "Estado": m.get("Estado", "OK"),
             "Nota": m.get("Nota", ""),
             "Fecha_Alta": fecha_alta(path),
-            "Peso_KB": round(os.path.getsize(path) / 1024),
+            "Peso_KB": round(os.path.getsize(os.path.join(out_fotos, destino)) / 1024),
         })
 
     cols = list(rows[0].keys()) if rows else ["Codigo", "URL_Imagen"]

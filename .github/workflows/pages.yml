@@ -27,12 +27,12 @@ jobs:
           python-version: "3.12"
 
       - name: Instalar dependencias
-        run: pip install openpyxl
+        run: pip install openpyxl pillow
 
-      - name: Armar sitio
+      - name: Armar sitio (normaliza fotos a 600x600 JPG y genera catálogo)
         run: |
           mkdir -p _site
-          cp -r fotos index.html .nojekyll _site/
+          cp index.html .nojekyll _site/
           python scripts/build_catalog.py
 
       - uses: actions/configure-pages@v5
