@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # para publicar la rama cdn
   pages: write
   id-token: write
 
@@ -40,6 +40,27 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+      - name: Publicar rama cdn (jsDelivr) y purgar fotos reemplazadas
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          cp -r _site /tmp/cdn && cd /tmp/cdn
+          git init -q -b cdn
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git fetch -q --depth 1 origin cdn; then git reset -q --soft FETCH_HEAD; fi
+          git add -A
+          if git diff --cached --quiet; then echo "Sin cambios en la rama cdn"; exit 0; fi
+          CAMBIADAS=$(git diff --cached --name-only --diff-filter=MD | grep '^fotos/' || true)
+          git commit -qm "Publicación ${GITHUB_SHA::7}"
+          git push -q origin HEAD:cdn
+          for f in $CAMBIADAS catalogo.csv catalogo.xlsx; do
+            curl -s -o /dev/null "https://purge.jsdelivr.net/gh/${REPO}@cdn/${f}" || true
+          done
+          echo "Purgadas en jsDelivr: $(echo $CAMBIADAS | wc -w) fotos + catálogo"
 
   deploy:
     needs: build
