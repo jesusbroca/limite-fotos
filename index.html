@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Límite Deportes · Fotos de artículos</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 24px; color: #222; background: #fafafa; }
+  h1 { color: #c00000; margin: 0 0 4px; }
+  p { margin: 4px 0 16px; color: #555; }
+  input { padding: 8px 10px; width: 280px; border: 1px solid #ccc; border-radius: 6px; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
+  .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 8px; font-size: 12px; }
+  .card img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+  .card b { display: block; margin-top: 4px; }
+  .rev { color: #b26b00; }
+</style>
+</head>
+<body>
+<h1>Fotos de artículos</h1>
+<p>Catálogo para Power BI: <a href="catalogo.xlsx">catalogo.xlsx</a> · <a href="catalogo.csv">catalogo.csv</a></p>
+<input id="q" placeholder="Buscar por código, marca o descripción…">
+<div id="grid"></div>
+<script>
+fetch('catalogo.csv').then(r => r.text()).then(t => {
+  const lines = t.replace(/^﻿/, '').trim().split(/\r?\n/);
+  const head = lines.shift().split(',');
+  const parse = l => { const o = [], re = /("([^"]|"")*"|[^,]*)(,|$)/g; let m;
+    while ((m = re.exec(l)) && m[0] !== '') { o.push(m[1].replace(/^"|"$/g, '').replace(/""/g, '"')); if (!m[3]) break; } return o; };
+  const rows = lines.map(l => { const v = parse(l); return Object.fromEntries(head.map((h, i) => [h, v[i] || ''])); });
+  const grid = document.getElementById('grid');
+  const render = q => {
+    q = q.toLowerCase();
+    grid.innerHTML = '';
+    rows.filter(r => !q || (r.Codigo + ' ' + r.Marca + ' ' + r.Descripcion).toLowerCase().includes(q)).forEach(r => {
+      const d = document.createElement('div'); d.className = 'card';
+      const img = document.createElement('img'); img.src = r.URL_Imagen; img.loading = 'lazy'; img.alt = r.Codigo;
+      const b = document.createElement('b'); b.textContent = r.Codigo + (r.Estado === 'Revisar' ? ' · revisar' : '');
+      if (r.Estado === 'Revisar') b.className = 'rev';
+      const s = document.createElement('span'); s.textContent = r.Descripcion;
+      d.append(img, b, s); grid.append(d);
+    });
+  };
+  document.getElementById('q').oninput = e => render(e.target.value);
+  render('');
+});
+</script>
+</body>
+</html>
