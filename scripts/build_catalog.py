@@ -13,9 +13,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
-# Las fotos se sirven por jsDelivr (CDN) desde la rama "cdn": GitHub Pages limita
-# las solicitudes por IP y Excel/Power BI piden muchas imágenes a la vez.
-BASE_URL = os.environ.get("BASE_URL", "https://cdn.jsdelivr.net/gh/jesusbroca/limite-fotos@cdn/").rstrip("/") + "/"
+BASE_URL = os.environ.get("BASE_URL", "https://jesusbroca.github.io/limite-fotos/").rstrip("/") + "/"
 FOTOS_DIR = "fotos"
 ARTICULOS = "data/articulos.csv"
 OUT_DIR = os.environ.get("OUT_DIR", "_site")
